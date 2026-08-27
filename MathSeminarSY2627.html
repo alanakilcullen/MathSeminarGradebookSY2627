@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stateless SBG Mastery Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configure Tailwind to use class-based dark mode
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        .transition-all-custom {
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* Hide scrollbar for cleaner matrix view */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden transition-all-custom">
+
+    <header
+        class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex justify-between items-center shadow-sm dark:shadow-lg transition-all-custom">
+        <div class="flex items-center space-x-3">
+            <div class="h-3 w-3 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></div>
+            <h1 class="text-xl font-bold tracking-wide text-slate-800 dark:text-slate-200">
+                Stateless SBG <span class="text-emerald-600 dark:text-emerald-400">Mastery Dashboard</span>
+            </h1>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button onclick="toggleTheme()"
+                class="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-all-custom border border-slate-300 dark:border-slate-600"
+                title="Toggle Light/Dark Mode">
+                <svg id="themeIconDark" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+                    </path>
+                </svg>
+                <svg id="themeIconLight" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z">
+                    </path>
+                </svg>
+            </button>
+            <div
+                class="text-xs text-slate-500 dark:text-slate-400 font-mono bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700">
+                Target Viewport: Desktop 16:9
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 overflow-hidden">
+
+        <section class="lg:col-span-3 flex flex-col space-y-6">
+
+            <div
+                class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm dark:shadow-md flex flex-col space-y-4 transition-all-custom">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800 dark:text-slate-200">Secure Data Gateway</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Enter your unique key to pull data.</p>
+                </div>
+
+                <div>
+                    <input type="password" id="secretKey" placeholder="e.g., sbg_hash_9371x..."
+                        class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 text-slate-800 dark:text-slate-100 font-mono text-sm focus:outline-none focus:border-emerald-500 transition-all-custom">
+                </div>
+
+                <div class="flex space-x-2 pt-2">
+                    <button onclick="fetchData()"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm py-2.5 px-4 rounded-lg shadow transition-all-custom cursor-pointer text-center">
+                        Fetch Data
+                    </button>
+                    <button onclick="clearSession()"
+                        class="bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-medium text-sm py-2.5 px-3 rounded-lg transition-all-custom cursor-pointer">
+                        Wipe
+                    </button>
+                </div>
+
+                <div id="statusIndicator" class="hidden text-xs font-mono p-2.5 rounded-lg border"></div>
+            </div>
+
+            <div id="metaPanel"
+                class="hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 flex flex-col space-y-3 transition-all-custom">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active
+                    Blueprint Matrix</h3>
+                <div
+                    class="bg-slate-50 dark:bg-slate-900 p-3 rounded-lg text-xs font-mono flex justify-between items-center border border-slate-200 dark:border-slate-700/50">
+                    <span class="text-slate-600 dark:text-slate-400">Target Standards:</span>
+                    <span id="metaStandards" class="text-indigo-600 dark:text-indigo-400 font-bold text-sm">0</span>
+                </div>
+                <div
+                    class="bg-slate-50 dark:bg-slate-900 p-3 rounded-lg text-xs font-mono flex justify-between items-center border border-slate-200 dark:border-slate-700/50">
+                    <span class="text-slate-600 dark:text-slate-400">Course Units:</span>
+                    <span id="metaUnits" class="text-amber-600 dark:text-amber-400 font-bold text-sm">0</span>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="visualizationWorkspace"
+            class="lg:col-span-9 bg-white dark:bg-slate-800/30 border border-slate-200 dark:border-slate-700/30 rounded-xl p-6 flex flex-col transition-all-custom shadow-sm dark:shadow-none">
+
+            <div id="emptyState"
+                class="h-full flex flex-col items-center justify-center space-y-4 max-w-md mx-auto transition-all-custom min-h-[400px]">
+                <div
+                    class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-500 text-2xl">
+                    📊
+                </div>
+                <div class="text-center">
+                    <h3 class="text-base font-semibold text-slate-700 dark:text-slate-300">No Student Matrix Loaded</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-500 mt-1">
+                        Use the secure gate access key on the left to securely download your Standards & Unit timelines.
+                    </p>
+                </div>
+            </div>
+
+            <div id="dashboardContent" class="hidden w-full h-full flex flex-col space-y-6">
+                <div
+                    class="flex flex-col lg:flex-row justify-between items-start lg:items-end border-b border-slate-200 dark:border-slate-700 pb-4 transition-all-custom space-y-4 lg:space-y-0">
+                    <div class="flex items-start lg:items-center space-x-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-200">Standard Mastery Matrix
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Chronological growth across Units
+                                and Standards.</p>
+                        </div>
+                        <button onclick="toggleAxes()"
+                            class="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-all-custom border border-slate-300 dark:border-slate-600 text-xs font-semibold flex items-center space-x-1.5 shadow-sm"
+                            title="Swap Rows and Columns (Standards on Y-axis vs X-axis)">
+                            <span>🔄 Swap Axes</span>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-[10px] font-mono font-bold uppercase tracking-wide">
+                        <span class="flex items-center text-slate-700 dark:text-slate-300"><span
+                                class="w-3 h-3 rounded-full bg-purple-400 dark:bg-purple-500 mr-1.5 shadow-sm"></span>Transferring</span>
+                        <span class="flex items-center text-slate-700 dark:text-slate-300"><span
+                                class="w-3 h-3 rounded-full bg-emerald-400 dark:bg-emerald-500 mr-1.5 shadow-sm"></span>Meeting</span>
+                        <span class="flex items-center text-slate-700 dark:text-slate-300"><span
+                                class="w-3 h-3 rounded-full bg-yellow-400 dark:bg-yellow-500 mr-1.5 shadow-sm"></span>Developing</span>
+                        <span class="flex items-center text-slate-700 dark:text-slate-300"><span
+                                class="w-3 h-3 rounded-full bg-orange-400 dark:bg-orange-500 mr-1.5 shadow-sm"></span>Not
+                            Developing</span>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-x-auto no-scrollbar">
+                    <div id="masteryMatrix" class="min-w-[800px] flex flex-col space-y-2 pb-4">
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // --- 🔴 REPLACE THIS URL WITH YOUR GOOGLE WEB APP URL 🔴 ---
+        const GOOGLE_API_URL = "https://script.google.com/macros/s/AKfycbyz0uqkkezCp9BEjVDrI7W1qfmyf73F017UrHgqHQ-YCH_fvM-qCEGLxiuvcJ-yaiyX/exec";
+
+        // Theme Toggle Logic
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        async function fetchData() {
+            const keyInput = document.getElementById('secretKey').value.trim();
+            const status = document.getElementById('statusIndicator');
+
+            // 1. Check if empty
+            if (!keyInput) {
+                status.className = "text-xs font-mono p-2.5 rounded-lg border bg-rose-100 dark:bg-rose-950/50 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300";
+                status.innerText = "❌ Error: Secret Key parameter cannot be blank.";
+                status.classList.remove('hidden');
+                return;
+            }
+
+            // 2. Show loading state
+            status.className = "text-xs font-mono p-2.5 rounded-lg border bg-amber-100 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 animate-pulse";
+            status.innerText = "⚡ Communicating via Micro-API Gateway...";
+            status.classList.remove('hidden');
+
+            // 3. Make the API Call to Google Sheets
+            try {
+                // We append the student's key to the URL parameters
+                const response = await fetch(`${GOOGLE_API_URL}?key=${encodeURIComponent(keyInput)}`);
+
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const data = await response.json();
+
+                // 4. Handle Google's Response
+                if (data.success) {
+                    status.className = "text-xs font-mono p-2.5 rounded-lg border bg-emerald-100 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300";
+                    status.innerText = "✔ Data Payload fetched successfully.";
+
+                    // Pass the live grades into our visualizer!
+                    processGradebookData(data.grades);
+                } else {
+                    // Handled specific errors from our Apps Script (e.g., student not found)
+                    status.className = "text-xs font-mono p-2.5 rounded-lg border bg-rose-100 dark:bg-rose-950/50 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300";
+                    status.innerText = `❌ Error: ${data.error}`;
+                }
+
+            } catch (error) {
+                // Handled general network/CORS errors
+                console.error("Fetch Error:", error);
+                status.className = "text-xs font-mono p-2.5 rounded-lg border bg-rose-100 dark:bg-rose-950/50 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300";
+                status.innerText = "❌ Connection Failed. Make sure your Google URL is correct.";
+            }
+        }
+
+        // 4-Tier Grading Logic
+        function getScoreColor(score) {
+            if (score && typeof score === 'string') {
+                const cleanScore = score.trim().toUpperCase();
+                if (cleanScore === 'T') return 'bg-purple-100 dark:bg-purple-500/20 text-purple-900 dark:text-purple-300 border-purple-300 dark:border-purple-500/50'; // Transferring (Purple)
+                if (cleanScore === 'M') return 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/50'; // Meeting (Green)
+                if (cleanScore === 'D') return 'bg-yellow-100 dark:bg-yellow-500/20 text-yellow-900 dark:text-yellow-300 border-yellow-300 dark:border-yellow-500/50'; // Developing (Yellow)
+                if (cleanScore === 'N') return 'bg-orange-100 dark:bg-orange-500/20 text-orange-900 dark:text-orange-300 border-orange-300 dark:border-orange-500/50'; // Not Developing (Orange)
+            }
+
+            const s = parseFloat(score);
+            if (s >= 3.5) return 'bg-purple-100 dark:bg-purple-500/20 text-purple-900 dark:text-purple-300 border-purple-300 dark:border-purple-500/50'; // Transferring
+            if (s >= 2.5) return 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/50'; // Meeting
+            if (s >= 1.5) return 'bg-yellow-100 dark:bg-yellow-500/20 text-yellow-900 dark:text-yellow-300 border-yellow-300 dark:border-yellow-500/50'; // Developing
+            return 'bg-orange-100 dark:bg-orange-500/20 text-orange-900 dark:text-orange-300 border-orange-300 dark:border-orange-500/50'; // Not Developing
+        }
+
+        // Global variables for dashboard state and swapping axes
+        let currentMatrixMap = null;
+        let currentMaxStandard = 0;
+        let currentMaxUnit = 0;
+        let isAxesTransposed = false;
+
+        function processGradebookData(grades) {
+            console.log("Grades received from API:", grades);
+            const matrixMap = {};
+            let maxUnitFound = 0;
+            let maxStandardFound = 0;
+
+            for (const [header, score] of Object.entries(grades)) {
+                // Looking for headers formatted like "1.1: Standard Name", "1.1 - Standard Name", or just "1.1"
+                const match = header.match(/^(\d+)\.(\d+)(?:\.(\d+))?(?:[\s:-]+(.*))?$/);
+
+                if (match) {
+                    const standardNum = parseInt(match[1]);
+                    const unitNum = parseInt(match[2]);
+                    const description = match[4] ? match[4].trim() : `Standard ${standardNum}`;
+
+                    if (standardNum > maxStandardFound) maxStandardFound = standardNum;
+                    if (unitNum > maxUnitFound) maxUnitFound = unitNum;
+
+                    if (!matrixMap[standardNum]) matrixMap[standardNum] = {};
+
+                    if (!matrixMap[standardNum][unitNum]) matrixMap[standardNum][unitNum] = [];
+                    matrixMap[standardNum][unitNum].push({ description, score });
+                }
+            }
+
+            document.getElementById('metaStandards').innerText = maxStandardFound || 0;
+            document.getElementById('metaUnits').innerText = maxUnitFound || 0;
+
+            // Cache data globally for transposing axes dynamically without refetching
+            currentMatrixMap = matrixMap;
+            currentMaxStandard = maxStandardFound;
+            currentMaxUnit = maxUnitFound;
+
+            renderMatrix();
+
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('metaPanel').classList.remove('hidden');
+            document.getElementById('dashboardContent').classList.remove('hidden');
+        }
+
+        function toggleAxes() {
+            isAxesTransposed = !isAxesTransposed;
+            renderMatrix();
+        }
+
+        function renderMatrix() {
+            if (!currentMatrixMap) return;
+            const totalStandards = Math.max(9, currentMaxStandard);
+            const totalUnits = Math.max(7, currentMaxUnit);
+            buildMatrixUI(currentMatrixMap, totalStandards, totalUnits, isAxesTransposed);
+        }
+
+        function buildMatrixUI(matrixMap, totalStandards, totalUnits, transpose = false) {
+            const matrixContainer = document.getElementById('masteryMatrix');
+            matrixContainer.innerHTML = '';
+
+            if (!transpose) {
+                // Build Header Row (Standards on Top Axis)
+                let headerHTML = `<div class="grid grid-cols-[100px_repeat(${totalStandards},_minmax(0,_1fr))] gap-2 mb-3">`;
+                headerHTML += `<div class="text-xs font-semibold text-slate-500 uppercase tracking-wider pl-2 flex items-end pb-2">Units</div>`;
+                for (let s = 1; s <= totalStandards; s++) {
+                    headerHTML += `<div class="text-[11px] font-bold font-mono text-center text-slate-600 dark:text-slate-400 bg-slate-200 dark:bg-slate-800/50 py-2 rounded border border-slate-300 dark:border-slate-700/50 transition-all-custom">Std ${s}</div>`;
+                }
+                headerHTML += `</div>`;
+                matrixContainer.innerHTML += headerHTML;
+
+                // Build Unit Rows (Vertical Axis)
+                for (let u = 1; u <= totalUnits; u++) {
+                    let rowHTML = `<div class="grid grid-cols-[100px_repeat(${totalStandards},_minmax(0,_1fr))] gap-2 items-stretch group mb-2">`;
+
+                    // Row Label (Unit)
+                    rowHTML += `
+                        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-3 flex flex-col justify-center transition-all-custom group-hover:border-indigo-400 dark:group-hover:border-indigo-500/50 shadow-sm dark:shadow-none">
+                            <span class="text-xs font-mono text-indigo-600 dark:text-indigo-400 mb-1 font-bold">Unit ${u}</span>
+                        </div>
+                    `;
+
+                    // Columns (Standards)
+                    for (let s = 1; s <= totalStandards; s++) {
+                        const cellData = matrixMap[s]?.[u];
+
+                        if (!cellData || cellData.length === 0) {
+                            // Empty Cell
+                            rowHTML += `<div class="bg-slate-50 dark:bg-slate-800/30 border border-slate-300 dark:border-slate-700/30 rounded border-dashed flex items-center justify-center p-2 transition-all-custom"><span class="text-slate-400 dark:text-slate-600 text-xs">-</span></div>`;
+                        } else {
+                            // Populated Cell (displays all subskills stacked vertically)
+                            let cellContentHTML = `<div class="flex flex-col gap-1.5 justify-center h-full">`;
+                            for (const item of cellData) {
+                                const colorStyles = getScoreColor(item.score);
+                                cellContentHTML += `
+                                    <div class="border rounded p-1.5 flex flex-col justify-between hover:scale-[1.02] transition-all-custom cursor-default shadow-sm dark:shadow-none min-h-[50px] ${colorStyles}">
+                                        <div class="text-[9px] leading-tight font-medium text-center opacity-95" title="${item.description}">${item.description}</div>
+                                        <div class="text-[10px] font-extrabold text-center mt-1 font-mono">${item.score}</div>
+                                    </div>
+                                `;
+                            }
+                            cellContentHTML += `</div>`;
+                            rowHTML += `<div class="p-0.5 flex flex-col justify-stretch">${cellContentHTML}</div>`;
+                        }
+                    }
+                    rowHTML += `</div>`;
+                    matrixContainer.innerHTML += rowHTML;
+                }
+            } else {
+                // Build Header Row (Units on Top Axis)
+                let headerHTML = `<div class="grid grid-cols-[100px_repeat(${totalUnits},_minmax(0,_1fr))] gap-2 mb-3">`;
+                headerHTML += `<div class="text-xs font-semibold text-slate-500 uppercase tracking-wider pl-2 flex items-end pb-2">Standards</div>`;
+                for (let u = 1; u <= totalUnits; u++) {
+                    headerHTML += `<div class="text-[11px] font-bold font-mono text-center text-slate-600 dark:text-slate-400 bg-slate-200 dark:bg-slate-800/50 py-2 rounded border border-slate-300 dark:border-slate-700/50 transition-all-custom">Unit ${u}</div>`;
+                }
+                headerHTML += `</div>`;
+                matrixContainer.innerHTML += headerHTML;
+
+                // Build Standard Rows (Vertical Axis)
+                for (let s = 1; s <= totalStandards; s++) {
+                    let rowHTML = `<div class="grid grid-cols-[100px_repeat(${totalUnits},_minmax(0,_1fr))] gap-2 items-stretch group mb-2">`;
+
+                    // Row Label (Standard)
+                    rowHTML += `
+                        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-3 flex flex-col justify-center transition-all-custom group-hover:border-indigo-400 dark:group-hover:border-indigo-500/50 shadow-sm dark:shadow-none">
+                            <span class="text-xs font-mono text-indigo-600 dark:text-indigo-400 mb-1 font-bold">Std ${s}</span>
+                        </div>
+                    `;
+
+                    // Columns (Units)
+                    for (let u = 1; u <= totalUnits; u++) {
+                        const cellData = matrixMap[s]?.[u];
+
+                        if (!cellData || cellData.length === 0) {
+                            // Empty Cell
+                            rowHTML += `<div class="bg-slate-50 dark:bg-slate-800/30 border border-slate-300 dark:border-slate-700/30 rounded border-dashed flex items-center justify-center p-2 transition-all-custom"><span class="text-slate-400 dark:text-slate-600 text-xs">-</span></div>`;
+                        } else {
+                            // Populated Cell (displays all subskills stacked vertically)
+                            let cellContentHTML = `<div class="flex flex-col gap-1.5 justify-center h-full">`;
+                            for (const item of cellData) {
+                                const colorStyles = getScoreColor(item.score);
+                                cellContentHTML += `
+                                    <div class="border rounded p-1.5 flex flex-col justify-between hover:scale-[1.02] transition-all-custom cursor-default shadow-sm dark:shadow-none min-h-[50px] ${colorStyles}">
+                                        <div class="text-[9px] leading-tight font-medium text-center opacity-95" title="${item.description}">${item.description}</div>
+                                        <div class="text-[10px] font-extrabold text-center mt-1 font-mono">${item.score}</div>
+                                    </div>
+                                `;
+                            }
+                            cellContentHTML += `</div>`;
+                            rowHTML += `<div class="p-0.5 flex flex-col justify-stretch">${cellContentHTML}</div>`;
+                        }
+                    }
+                    rowHTML += `</div>`;
+                    matrixContainer.innerHTML += rowHTML;
+                }
+            }
+        }
+
+        function clearSession() {
+            currentMatrixMap = null;
+            currentMaxStandard = 0;
+            currentMaxUnit = 0;
+            isAxesTransposed = false;
+            document.getElementById('secretKey').value = '';
+            document.getElementById('statusIndicator').classList.add('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('metaPanel').classList.add('hidden');
+            document.getElementById('dashboardContent').classList.add('hidden');
+        }
+    </script>
+</body>
+
+</html>
